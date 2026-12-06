@@ -846,12 +846,84 @@ public/index.html
 </html>
 
 
+
+Carauction.js 
+
+import fs from "fs";
+
+const LEDGER_FILE = "./ledger.json";
+
+export class CarAuctionContract {
+  constructor() {
+    if (!fs.existsSync(LEDGER_FILE)) {
+      fs.writeFileSync(LEDGER_FILE, JSON.stringify([]));
+    }
+  }
+
+  async initLedger() {
+    const cars = [
+      { carId: "CAR1", model: "Tesla Model 3", owner: "Alice", bid: 0 },
+      { carId: "CAR2", model: "BMW X5", owner: "Bob", bid: 0 }
+    ];
+
+    fs.writeFileSync(LEDGER_FILE, JSON.stringify(cars, null, 2));
+    return "Ledger initialized";
+  }
+
+  async queryAllCars() {
+    return JSON.parse(fs.readFileSync(LEDGER_FILE));
+  }
+
+  async queryCar(carId) {
+    const cars = JSON.parse(fs.readFileSync(LEDGER_FILE));
+    const car = cars.find(c => c.carId === carId);
+
+    if (!car) throw new Error(`Car ${carId} not found`);
+    return car;
+  }
+
+  async placeBid(carId, bidder, amount) {
+    const cars = JSON.parse(fs.readFileSync(LEDGER_FILE));
+    const car = cars.find(c => c.carId === carId);
+
+    if (!car) throw new Error(`Car ${carId} not found`);
+    if (parseInt(amount) <= car.bid)
+      throw new Error(`Bid must be higher than ${car.bid}`);
+
+    car.bid = parseInt(amount);
+    car.owner = bidder;
+
+    fs.writeFileSync(LEDGER_FILE, JSON.stringify(cars, null, 2));
+    return car;
+  }
+
+  async registerCar(carId, model, owner) {
+    const cars = JSON.parse(fs.readFileSync(LEDGER_FILE));
+    const exists = cars.find(c => c.carId === carId);
+
+    if (exists) throw new Error("Car ID already exists!");
+
+    cars.push({ carId, model, owner, bid: 0 });
+    fs.writeFileSync(LEDGER_FILE, JSON.stringify(cars, null, 2));
+
+    return `Car ${carId} registered successfully.`;
+  }
+
+  async getHighestBid() {
+    const cars = JSON.parse(fs.readFileSync(LEDGER_FILE));
+    const topCar = cars.reduce((prev, curr) =>
+      prev.bid > curr.bid ? prev : curr
+    );
+
+    return topCar;
+  }
+}
 npm install
 npm start
 
 
 PRACTICAL 7 :Develop an IoT asset tracking app using Block chain. Use an IoT asset tracking device to improve a supply chain by using Block chain, IoT devices, and Node-RED. 
-
+//https://stackblitz.com/
 app.js
 
 import express from "express";
@@ -1059,8 +1131,8 @@ package.json and add:
 node app.js
 
 
-PRACTICAL 8 :Create a global finance block chain application with IBM Block chain Platform Extension for VS Code. Develop a Node.js smart contract and web app for a Global Finance with block chain use case 
-
+//PRACTICAL 8 :Create a global finance block chain application with IBM Block chain Platform Extension for VS Code. Develop a Node.js smart contract and web app for a Global Finance with block chain use case 
+//https://stackblitz.com/
 server.js
 import express from 'express';
 
@@ -1189,8 +1261,11 @@ app.listen(3000, () => {
 });
 
 
-Practical No 9:
+//Practical No 9:. Voting application using Hyperledger and Ethereum
 
+//https://stackblitz.com/
+
+//app.js (Part 1: Hyperledger Voting)
 
 import express from 'express';
 
@@ -1295,8 +1370,96 @@ app.get('/getElections', (req, res) => res.json(elections));
 
 app.listen(port, () => console.log('Voting app running at http://localhost:' + port));
 
+node app.js
 
 
-eth-voting.js
 
+//eth-voting.js
+
+import express from 'express';
+
+const app = express();
+const port = 3000;
+
+app.use(express.json());
+
+const HARDHAT_ACCOUNT = '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266';
+let candidates = [];
+let voters = {};
+
+app.get('/', (req, res) => {
+    res.send(`<!DOCTYPE html>
+<html>
+<head><title>Ethereum Voting DApp</title></head>
+<body>
+    <h2>Ethereum Voting DApp</h2>
+    <button onclick="addCandidate()">Add Candidate</button>
+    <button onclick="vote()">Vote</button>
+    <button onclick="listCandidates()">List Candidates</button>
+    <pre id="results"></pre>
+
+    <script>
+        const account = '${HARDHAT_ACCOUNT}';
+        console.log('Connected to Hardhat account:\\n' + account);
+
+        async function addCandidate() {
+            const name = prompt('Candidate name?');
+            if (!name) return;
+            const res = await fetch('/addCandidate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name })
+            });
+            alert(res.ok ? 'Candidate added!' : await res.text());
+        }
+
+        async function vote() {
+            const candidateId = prompt('Candidate ID?');
+            if (candidateId === null || candidateId === '') return;
+            const res = await fetch('/vote', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ candidateId: Number(candidateId), voter: account })
+            });
+            alert(res.ok ? 'Vote cast!' : await res.text());
+        }
+
+        async function listCandidates() {
+            const res = await fetch('/candidates');
+            const data = await res.json();
+            document.getElementById('results').textContent = data
+                .map((c, i) => 'ID ' + i + ': ' + c.name + ' - Votes: ' + c.voteCount)
+                .join('\\n') || 'No candidates yet.';
+        }
+    </script>
+</body>
+</html>`);
+});
+
+app.post('/addCandidate', (req, res) => {
+    const { name } = req.body;
+    if (!name) return res.status(400).send('Name required');
+    candidates.push({ name, voteCount: 0 });
+    res.send('Candidate added!');
+});
+
+app.post('/vote', (req, res) => {
+    const { candidateId, voter } = req.body;
+    if (voters[voter]) return res.status(400).send('Already voted');
+    if (candidateId < 0 || candidateId >= candidates.length) {
+        return res.status(400).send('Invalid candidate');
+    }
+    voters[voter] = true;
+    candidates[candidateId].voteCount++;
+    res.send('Vote cast!');
+});
+
+app.get('/candidates', (req, res) => {
+    res.json(candidates);
+});
+
+app.listen(port, () => console.log('Ethereum Voting DApp running at http://localhost:' + port));
+
+
+//node app.js
 
