@@ -1,0 +1,20 @@
+[
+  {
+    "carId": "CAR1",
+    "model": "Tesla Model 3",
+    "owner": "Alice",
+    "bid": 0
+  },
+  {
+    "carId": "CAR2",
+    "model": "BMW X5",
+    "owner": "Bob",
+    "bid": 0
+  },
+  {
+    "carId": "1",
+    "model": "honda",
+    "owner": "srk",
+    "bid": 11
+  }
+]
