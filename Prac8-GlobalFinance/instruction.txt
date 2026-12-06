@@ -1,0 +1,4 @@
+npm init -y
+npm install express
+package.json and add:
+"type": "module"
